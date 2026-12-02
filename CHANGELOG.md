@@ -1,5 +1,9 @@
 # Changelog
 
+# Version 10.0.4- Released on 2026-12-02
+
+* FC#0142596 - update ratepay/php-library to version 2.0.2
+
 ## Version 10.0.3 - Released on 2026-11-12
 
 * FC#0140878 - prevent errors due to missing request/session when accessing services in worker context
