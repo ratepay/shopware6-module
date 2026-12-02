@@ -1,5 +1,10 @@
 # Changelog
 
+# Version 7.3.2 - Released on 2026-12-02
+
+This release is only for Shopware 6.5
+* FC#0142596 - update ratepay/php-library to version 2.0.2
+
 # Version 7.3.1 - Released on 2026-11-12
 
 This release is only for Shopware 6.5
