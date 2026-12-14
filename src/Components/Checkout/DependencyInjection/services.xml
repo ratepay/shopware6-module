@@ -45,11 +45,7 @@
             <argument key="$ratepayDataRepository" type="service" id="ratepay_order_data.repository"/>
         </service>
 
-        <service id="Ratepay\RpayPayments\Components\Checkout\Service\SecciService" public="true">
-            <argument type="service" id="Ratepay\RpayPayments\Components\ProfileConfig\Service\Search\ProfileBySalesChannelContextAndCart"/>
-            <argument type="service" id="Ratepay\RpayPayments\Components\RatepayApi\Service\Request\SecciRequestService"/>
-            <argument type="service" id="request_stack"/>
-        </service>
+        <service id="Ratepay\RpayPayments\Components\Checkout\Service\SecciService" public="true"/>
 
         <service id="Ratepay\RpayPayments\Components\Checkout\Cart\SecciPaymentMethodValidator" public="true">
             <tag name="shopware.cart.validator"/>

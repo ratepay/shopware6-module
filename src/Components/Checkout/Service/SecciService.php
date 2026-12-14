@@ -17,6 +17,7 @@ use Ratepay\RpayPayments\Components\ProfileConfig\Dto\ProfileConfigSearch;
 use Ratepay\RpayPayments\Components\ProfileConfig\Service\Search\ProfileBySalesChannelContextAndCart;
 use Ratepay\RpayPayments\Components\RatepayApi\Dto\SecciRequestData;
 use Ratepay\RpayPayments\Components\RatepayApi\Service\Request\SecciRequestService;
+use Ratepay\RpayPayments\Core\PluginConfigService;
 use Ratepay\RpayPayments\Exception\RatepayException;
 use Ratepay\RpayPayments\Util\MethodHelper;
 use Ratepay\RpayPayments\Util\RequestHelper;
@@ -48,6 +49,7 @@ class SecciService
         private readonly AbstractTranslator $translator,
         private readonly SessionService $sessionService,
         private readonly LanguageLocaleCodeProvider $languageLocaleCodeProvider,
+        private readonly PluginConfigService $configService,
     ) {
     }
 
@@ -67,6 +69,24 @@ class SecciService
         }
 
         return $this->systemConfigService->getInt('RpayPayments.config.ratepaySecciVariant');
+    }
+
+    /**
+     * Deliver SECCI mail if session variable "ratepay_trigger_secci" is set.
+     */
+    public function handleAutomaticSecciDelivery(Cart $cart, SalesChannelContext $context): void
+    {
+        if ($this->getSecciVariant($context) !== 1) {
+            // Only variant 1 triggers automatic SECCI delivery
+            return;
+        }
+
+        if ($this->requestStack->getMainRequest()->getSession()->remove('ratepay_trigger_secci')) {
+            $result = $this->triggerSecciEmail(new RequestDataBag(), $cart, $context);
+            if (!$result) {
+                $this->requestStack->getMainRequest()->getSession()->set('secciFailed', true);
+            }
+        }
     }
 
     /**
@@ -270,6 +290,8 @@ class SecciService
             $salesChannelContext->getPaymentMethod(),
             $salesChannelContext->getCurrency(),
             $salesChannelContext->getTaxState(),
+            $this->configService->isSendDiscountsAsCartItem(),
+            $this->configService->isSendShippingCostsAsCartItem(),
             $requestDataBag,
             $salesChannelContext,
             $profile->first(),
@@ -323,24 +345,5 @@ class SecciService
         }
 
         return $response;
-    }
-
-    /**
-     * Deliver SECCI mail if session variable "ratepay_trigger_secci" is set.
-     */
-    public function handleAutomaticSecciDelivery(Cart $cart, SalesChannelContext $context): void
-    {
-        if ($this->getSecciVariant($context) !== 1) {
-            // Only variant 1 triggers automatic SECCI delivery
-            return;
-        }
-
-        if ($this->requestStack->getMainRequest()->getSession()->remove('ratepay_trigger_secci')) {
-            $result = $this->triggerSecciEmail(new RequestDataBag(), $cart, $context);
-            if (!$result) {
-                $this->requestStack->getMainRequest()->getSession()->set('secciFailed', true);
-            }
-        }
-
     }
 }

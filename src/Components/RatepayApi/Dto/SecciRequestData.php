@@ -13,6 +13,7 @@ namespace Ratepay\RpayPayments\Components\RatepayApi\Dto;
 
 use Ratepay\RpayPayments\Components\ProfileConfig\Model\ProfileConfigEntity;
 use Shopware\Core\Checkout\Cart\Cart;
+use Shopware\Core\Checkout\Cart\Price\Struct\CalculatedPrice;
 use Shopware\Core\Checkout\Payment\PaymentMethodEntity;
 use Shopware\Core\Framework\Validation\DataBag\DataBag;
 use Shopware\Core\System\Currency\CurrencyEntity;
@@ -35,6 +36,8 @@ class SecciRequestData extends AbstractRequestData implements OperationDataWithC
         private readonly PaymentMethodEntity $paymentMethod,
         private readonly CurrencyEntity $currency,
         private readonly string $taxState,
+        private readonly bool $sendDiscountAsCartItem,
+        private readonly bool $sendShippingCostsAsCartItem,
         private readonly DataBag $requestDataBag,
         private readonly SalesChannelContext $salesChannelContext,
         ProfileConfigEntity $profileConfig,
@@ -81,6 +84,21 @@ class SecciRequestData extends AbstractRequestData implements OperationDataWithC
     public function getTaxState(): string
     {
         return $this->taxState;
+    }
+
+    public function getShippingCosts(): ?CalculatedPrice
+    {
+        return $this->cart->getShippingCosts();
+    }
+
+    public function isSendDiscountAsCartItem(): bool
+    {
+        return $this->sendDiscountAsCartItem;
+    }
+
+    public function isSendShippingCostsAsCartItem(): bool
+    {
+        return $this->sendShippingCostsAsCartItem;
     }
 
     public function getRequestDataBag(): DataBag

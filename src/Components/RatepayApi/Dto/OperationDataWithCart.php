@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace Ratepay\RpayPayments\Components\RatepayApi\Dto;
 
 use Shopware\Core\Checkout\Cart\Cart;
+use Shopware\Core\Checkout\Cart\Price\Struct\CalculatedPrice;
 use Shopware\Core\Checkout\Payment\PaymentMethodEntity;
 use Shopware\Core\System\Currency\CurrencyEntity;
 
@@ -24,4 +25,10 @@ interface OperationDataWithCart
     public function getCurrency(): CurrencyEntity;
 
     public function getTaxState(): string;
+
+    public function getShippingCosts(): ?CalculatedPrice;
+
+    public function isSendDiscountAsCartItem(): bool;
+
+    public function isSendShippingCostsAsCartItem(): bool;
 }
