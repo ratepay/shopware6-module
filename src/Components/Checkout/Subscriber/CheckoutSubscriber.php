@@ -55,7 +55,7 @@ class CheckoutSubscriber implements EventSubscriberInterface
      */
     public function addRatepayTemplateData(CheckoutConfirmPageLoadedEvent $event): void
     {
-        $this->deliverAutomaticSecci($event);
+        $this->secciService->handleAutomaticSecciDelivery($event->getPage()->getCart(), $event->getSalesChannelContext());
 
         $extension = $event->getPage()->getExtension(ExtensionService::PAYMENT_PAGE_EXTENSION_NAME) ?? new ArrayStruct();
 
@@ -63,23 +63,6 @@ class CheckoutSubscriber implements EventSubscriberInterface
         $this->addPaymentData($event, $extension);
 
         $event->getPage()->addExtension(ExtensionService::PAYMENT_PAGE_EXTENSION_NAME, $extension);
-    }
-
-    private function deliverAutomaticSecci(CheckoutConfirmPageLoadedEvent $event): void
-    {
-        $salesChannelContext = $event->getSalesChannelContext();
-
-        if ($this->secciService->getSecciVariant($salesChannelContext) !== 1) {
-            // Only variant 1 triggers automatic SECCI delivery
-            return;
-        }
-
-        if ($this->requestStack->getMainRequest()->getSession()->remove('ratepay_trigger_secci')) {
-            $result = $this->secciService->triggerSecciEmail(new RequestDataBag(), $event->getPage()->getCart(), $salesChannelContext);
-            if (!$result) {
-                $this->requestStack->getMainRequest()->getSession()->set('secciFailed', true);
-            }
-        }
     }
 
     private function addSecciData(CheckoutConfirmPageLoadedEvent $event, Struct $extension): void

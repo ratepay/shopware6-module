@@ -324,4 +324,23 @@ class SecciService
 
         return $response;
     }
+
+    /**
+     * Deliver SECCI mail if session variable "ratepay_trigger_secci" is set.
+     */
+    public function handleAutomaticSecciDelivery(Cart $cart, SalesChannelContext $context): void
+    {
+        if ($this->getSecciVariant($context) !== 1) {
+            // Only variant 1 triggers automatic SECCI delivery
+            return;
+        }
+
+        if ($this->requestStack->getMainRequest()->getSession()->remove('ratepay_trigger_secci')) {
+            $result = $this->triggerSecciEmail(new RequestDataBag(), $cart, $context);
+            if (!$result) {
+                $this->requestStack->getMainRequest()->getSession()->set('secciFailed', true);
+            }
+        }
+
+    }
 }

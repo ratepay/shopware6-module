@@ -59,6 +59,12 @@
             <tag name="shopware.cart.processor"/>
         </service>
 
+        <service id="Ratepay\RpayPayments\Components\Checkout\Service\CartLoadRoute" public="true"
+                 decorates="Shopware\Core\Checkout\Cart\SalesChannel\CartLoadRoute">
+            <argument type="service" id=".inner"/>
+            <argument type="service" id="Ratepay\RpayPayments\Components\Checkout\Service\SecciService"/>
+        </service>
+
     </services>
 
 </container>
