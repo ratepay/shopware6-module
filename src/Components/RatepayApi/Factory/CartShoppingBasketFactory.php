@@ -18,6 +18,7 @@ use RatePAY\Model\Request\SubModel\Content\ShoppingBasket\Items\Item;
 use RatePAY\Model\Request\SubModel\Content\ShoppingBasket\Shipping;
 use Ratepay\RpayPayments\Components\RatepayApi\Dto\AbstractRequestData;
 use Ratepay\RpayPayments\Components\RatepayApi\Dto\OperationDataWithCart;
+use Ratepay\RpayPayments\Components\RatepayApi\Dto\OrderOperationData;
 use Ratepay\RpayPayments\Components\RatepayApi\Exception\EmptyBasketException;
 use Shopware\Core\Checkout\Cart\LineItem\LineItem;
 use Shopware\Core\Checkout\Cart\Price\Struct\CalculatedPrice;
@@ -39,9 +40,12 @@ class CartShoppingBasketFactory extends AbstractFactory
     {
         /** @var OperationDataWithCart $requestData */
 
+        $shippingCosts = $requestData->getShippingCosts();
+        $currency = $requestData->getCurrency()->getIsoCode();
+
         $basket = new ShoppingBasket();
         $basket->setAmount($requestData->getCart()->getPrice()->getTotalPrice());
-        $basket->setCurrency($requestData->getCurrency()->getIsoCode());
+        $basket->setCurrency($currency);
         $basket->setItems(new Items());
 
         if ($requestData->getCart()->getLineItems()->getElements() === []) {
@@ -52,9 +56,38 @@ class CartShoppingBasketFactory extends AbstractFactory
             $this->addOrderLineItemToBasketByBasketLineItem($requestData, $basket, $lineItem);
         }
 
-        $this->addShippingCosts($requestData, $basket);
+        if ($shippingCosts) {
+            $this->addShippingCosts($requestData, $basket, $shippingCosts);
+        }
 
         return $basket;
+    }
+
+    protected function addShippingCosts(OperationDataWithCart $requestData, ShoppingBasket $basket, CalculatedPrice $shippingCosts): void
+    {
+        if ($shippingCosts->getTotalPrice() <= 0) {
+            return;
+        }
+
+        $taxStatus = $requestData->getTaxState();
+
+        if ($requestData->isSendShippingCostsAsCartItem()) {
+            $basket->getItems()->addItem(
+                (new Item())
+                    ->setArticleNumber(OrderOperationData::ITEM_ID_SHIPPING)
+                    ->setDescription(OrderOperationData::ITEM_ID_SHIPPING) // TODO is it an idea to change it to method name?
+                    ->setQuantity(1)
+                    ->setUnitPriceGross($this->getLineItemUnitPrice($taxStatus, $shippingCosts, 1))
+                    ->setTaxRate($this->getTaxRate($shippingCosts))
+            );
+        } else {
+            $basket->setShipping(
+                (new Shipping())
+                    ->setDescription('shipping')
+                    ->setUnitPriceGross($this->getLineItemUnitPrice($taxStatus, $shippingCosts, 1))
+                    ->setTaxRate($this->getTaxRate($shippingCosts))
+            );
+        }
     }
 
     protected function addOrderLineItemToBasketByBasketLineItem(OperationDataWithCart $requestData, ShoppingBasket $basket, LineItem $item): void
@@ -63,7 +96,7 @@ class CartShoppingBasketFactory extends AbstractFactory
 
         $unitPrice = $item->getPrice() instanceof CalculatedPrice ? $this->getLineItemUnitPrice($taxStatus, $item->getPrice(), $item->getQuantity()) : 0;
 
-        if ($this->shouldSubmitItemAsCartItem($item, $unitPrice)) {
+        if ($this->shouldSubmitItemAsCartItem($requestData, $item, $unitPrice)) {
             $basket->getItems()->addItem(
                 (new Item())
                     ->setArticleNumber($item->getType() === LineItem::PRODUCT_LINE_ITEM_TYPE ? $item->getPayload()['productNumber'] : $item->getId())
@@ -83,26 +116,13 @@ class CartShoppingBasketFactory extends AbstractFactory
         }
     }
 
-    protected function addShippingCosts(OperationDataWithCart $requestData, ShoppingBasket $basket): void
+    protected function shouldSubmitItemAsCartItem(OperationDataWithCart $requestData, LineItem|OrderLineItemEntity $item, float $price): bool
     {
-        $shippingCosts = $requestData->getCart()->getShippingCosts();
-        if ($shippingCosts->getTotalPrice() <= 0) {
-            return;
+        if ($price > 0 || !in_array($item->getType(), [LineItem::CREDIT_LINE_ITEM_TYPE, LineItem::PROMOTION_LINE_ITEM_TYPE], true)) {
+            return true;
         }
 
-        $taxStatus = $requestData->getTaxState();
-
-        $basket->setShipping(
-            (new Shipping())
-                ->setDescription('shipping')
-                ->setUnitPriceGross($this->getLineItemUnitPrice($taxStatus, $shippingCosts, 1))
-                ->setTaxRate($this->getTaxRate($shippingCosts))
-        );
-    }
-
-    protected function shouldSubmitItemAsCartItem(LineItem|OrderLineItemEntity $item, float $price): bool
-    {
-        return $price > 0 || !in_array($item->getType(), [LineItem::CREDIT_LINE_ITEM_TYPE, LineItem::PROMOTION_LINE_ITEM_TYPE], true);
+        return $requestData->isSendDiscountAsCartItem();
     }
 
     private function getTaxRate(CalculatedPrice $calculatedPrice): float
