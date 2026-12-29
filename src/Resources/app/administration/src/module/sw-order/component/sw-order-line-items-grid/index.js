@@ -32,7 +32,7 @@ Component.override('sw-order-line-items-grid', {
             if (this.order.extensions.ratepayData) {
                 this.showLineItemDeleteRestrictionModal = true;
             } else {
-                this.$super('onConfirmDelete', item, itemIndex)
+                this.$super('onDeleteItem', item, itemIndex)
             }
         },
         onCloseLineItemDeleteRestrictionModal() {
